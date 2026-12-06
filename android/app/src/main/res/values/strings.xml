@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">my minimalist</string>
+    <string name="accessibility_description">Sees which app or website is on screen so it can close the ones your rules block, and keeps its own settings locked while rules exist. In browsers it reads only the address bar, never page contents. The app has no internet access: nothing leaves this phone.</string>
+    <string name="admin_description">Prevents uninstalling while you have focus rules.</string>
+</resources>

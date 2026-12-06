@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MyMinimalist.Core/MyMinimalist.Core.csproj" />
+    <Project Path="src/MyMinimalist/MyMinimalist.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MyMinimalist.Core.Tests/MyMinimalist.Core.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    One executable, four roles (see Program.cs for the command-line switches):
+      the window, plus the tray agent if none is running in this session;
+      the tray agent alone, started at sign-in;
+      the Windows service that enforces the blocks, started by Windows;
+      install and uninstall.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- Only for System.Windows.Automation (reading browser address bars). There is no XAML. -->
+    <UseWPF>true</UseWPF>
+    <!-- WinForms and WPF share type names; every file lists its usings explicitly. -->
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>MyMinimalist</AssemblyName>
+    <RootNamespace>MyMinimalist</RootNamespace>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Publishing as a single MyMinimalist.exe: see the README for the command. -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MyMinimalist.Core\MyMinimalist.Core.csproj" />
+  </ItemGroup>
+
+</Project>
