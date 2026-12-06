@@ -2,8 +2,8 @@
 
 A website blocker for Windows that won't let you talk yourself out of your own rules. It's the Windows counterpart of the Android app in `../android`, without the home screen and without app blocking.
 
-- **Rules** block websites (and all their subdomains) and **YouTube channels**, either **for good** (lifetime) or **on a daily schedule** (e.g. weekdays 09:00–17:00, or 22:00–07:00 overnight). Presets cover the usual suspects (Facebook, Instagram, Reddit, X, TikTok, YouTube, …) with their alternate domains.
-- **Locks:** while a rule is running it can't be deleted or loosened. You can only add sites and channels to it. A lifetime rule is always running.
+- **Rules** block websites (and all their subdomains), **YouTube Shorts** and **YouTube channels**, either **for good** (lifetime) or **on a daily schedule** (e.g. weekdays 09:00–17:00, or 22:00–07:00 overnight). Presets cover the usual suspects (Facebook, Instagram, Reddit, X, TikTok, YouTube, …) with their alternate domains.
+- **Locks:** while a rule is running it can't be deleted or loosened. You can only add to it. A lifetime rule is always running.
 - **A Windows service enforces the rules**, so blocks hold with the window closed, for every browser and every user account on the computer. While any rule exists, the service can't be stopped and the app can't be uninstalled.
 - **Your rules and browsing stay on the computer.** The network traffic is a time check against your Windows time server (and `time.windows.com`), plus, while YouTube channels are blocked, asking YouTube which channel made a video you open (see below).
 
@@ -37,13 +37,17 @@ Only documented Windows mechanisms are used: the hosts file, browser policy, UI 
 | Layer | What it does |
 |---|---|
 | Hosts file | Blocked sites, their common subdomains (`www.`, `m.`, `mobile.`, `web.`, `app.`, …) and the presets' known hosts point to `0.0.0.0` / `::`. Every browser and app uses it. If the hosts file already lists one of those names elsewhere, that line is switched off while the site is blocked and restored afterwards. The DNS cache is flushed after each change. |
-| Browser policy | Chrome, Edge, Brave and Chromium get the sites in `URLBlocklist`, and Firefox gets them in `WebsiteFilter`. This blocks **every** subdomain, and works even when the browser does its own name lookups. These browsers will say they're "managed by your organization". Firefox applies changes when it restarts. Policies you or your organization set yourselves are left alone. |
-| Tab guard | The hosts file and policies stop new visits, but a page that was open before a schedule started keeps working until it's reloaded. So while sites are blocked, the tray agent reads the **address bar** (never the page) of the browser in front. If it shows a blocked site, the tab goes back a page, or closes if there's nothing to go back to, and a "Not now." card appears. It also blocks YouTube channels (below). It never acts while you're typing in the address bar or holding a modifier key. |
+| Browser policy | Chrome, Edge, Brave and Chromium get the sites in `URLBlocklist`, and Firefox gets them in `WebsiteFilter`, along with `youtube.com/shorts` while Shorts are blocked. This blocks **every** subdomain, and works even when the browser does its own name lookups. These browsers will say they're "managed by your organization". Firefox applies changes when it restarts. Policies you or your organization set yourselves are left alone. |
+| Tab guard | The hosts file and policies stop new visits, but a page that was open before a schedule started keeps working until it's reloaded. So while sites are blocked, the tray agent reads the **address bar** (never the page) of the browser in front. If it shows a blocked site, the tab goes back a page, or closes if there's nothing to go back to, and a "Not now." card appears. It also blocks YouTube Shorts and channels (below). It never acts while you're typing in the address bar or holding a modifier key. |
 | Service | Runs as LocalSystem. Checks every 15 seconds and at the exact minute a schedule starts or ends, and puts back anything that was changed. |
 
-### YouTube channels
+### YouTube: Shorts and channels
 
-Each rule has a list of YouTube channels next to its sites. The rest of YouTube keeps working. Add a channel by its **@handle** (shown under its name on the channel page), or paste a link to the channel or to any of its videos. A plain name (`Rick Astley`) also works, but only for videos, since a channel page's address shows its handle, not its name. Names and handles are compared ignoring case, spaces and accents, so `@MrBeast` and `Mr Beast` are the same channel.
+Each rule has a **Block Shorts** switch and a list of YouTube channels next to its sites. The rest of YouTube keeps working.
+
+**Shorts** (`youtube.com/shorts/…`) are blocked twice over. Chrome, Edge, Brave, Chromium and Firefox refuse to open a Shorts link through their block list. But YouTube moves between its own pages without loading a new one, which the browsers' lists don't see, so the tab guard also goes back from the Shorts player. If going back lands on another Short, the tab closes. The Shorts shelf on YouTube's home page stays visible; opening one is what's blocked. Typing `youtube.com/shorts` into the sites box turns on Block Shorts rather than blocking all of YouTube.
+
+**Channels:** add a channel by its **@handle** (shown under its name on the channel page), or paste a link to the channel or to any of its videos. A plain name (`Rick Astley`) also works, but only for videos, since a channel page's address shows its handle, not its name. Names and handles are compared ignoring case, spaces and accents, so `@MrBeast` and `Mr Beast` are the same channel.
 
 | What | How |
 |---|---|
@@ -51,6 +55,8 @@ Each rule has a list of YouTube channels next to its sites. The rest of YouTube 
 | A video by a blocked channel (`/watch?v=…`, `/shorts/…`, `/live/…`, `youtu.be/…`) | The address only holds the video's id, so the tab guard asks YouTube who made it, through YouTube's public oEmbed endpoint (the one other sites use to embed videos). It sends the video id and nothing else: no cookies, no account. If a blocked channel made it, **the tab closes**: going back isn't enough, because YouTube keeps playing the video in its mini player. The answer arrives within a second or so, and is remembered while the tray agent runs. |
 
 Channels are blocked by the tab guard alone. The hosts file and browser policies can't see who made a video.
+
+Adding a single page in the sites box (`reddit.com/r/something`) is refused with an explanation, because a whole site is what gets blocked.
 
 Rules live in `C:\ProgramData\MyMinimalist\rules.json`, which only the service can write, with a second copy in the registry (`HKLM\SOFTWARE\MyMinimalist`). Each copy repairs the other. The window talks to the service over a named pipe, and the service checks the locks on every change, so editing the files or sending requests directly can't loosen a rule.
 
@@ -60,7 +66,7 @@ Tamper protection is on **whenever any rule exists**. Rules can only be removed 
 
 | Workaround | What stops it |
 |---|---|
-| Delete or edit the rule | A running rule is locked, and edits that loosen it are refused. Lifetime rules are permanent. Respelling a channel (`@MrBeast` → `Mr Beast`) counts as keeping it. |
+| Delete or edit the rule | A running rule is locked, and edits that loosen it are refused: removing a site or channel, or switching off Block Shorts. Lifetime rules are permanent. Respelling a channel (`@MrBeast` → `Mr Beast`) counts as keeping it. |
 | Stop or disable the service (Services, `sc`, Task Manager) | The service's permissions let administrators start it, not stop or reconfigure it: Windows answers "Access denied". |
 | End its process | Windows restarts it after 2 seconds, every time. The hosts file and policies stay in place while it's down anyway. |
 | Change its startup type or program path in the registry | Set back within a minute. |
@@ -83,6 +89,7 @@ Tamper protection is on **whenever any rule exists**. Rules can only be removed 
 - **Subdomains in browsers without policy support.** A hosts file can't hold wildcards, so it lists each site with its common subdomains. An unusual subdomain still opens in, say, Opera, until the tab guard sees it.
 - **Windows that aren't in front.** The tab guard only looks at the browser in front. A blocked page left open in a background window (e.g. playing audio) keeps going until you switch to it.
 - **YouTube outside a browser tab:** videos embedded in other sites (the address bar shows the other site), YouTube installed as an app from Chrome or Edge (its window has no address bar), and other YouTube front ends (Invidious, Piped, FreeTube). Add `youtube.com` itself, or those front ends' sites, to a rule if they matter.
+- **A Short opened as an ordinary video** (`youtube.com/watch?v=` with a Short's id) plays in the normal player: its address doesn't say it's a Short. Its channel's block still applies.
 - **When YouTube can't be asked** (offline, or YouTube's oEmbed endpoint is down or refuses), a video plays. Private and removed videos can't be looked up either.
 - **A channel added by name only** isn't recognised on its own channel page, unless the @handle happens to match the name. And `youtube.com/channel/UC…` addresses can't be matched to a channel; YouTube's own links use @handles.
 - **Browsers running as administrator** can't be read by the tab guard, which runs with your normal rights.
@@ -96,7 +103,7 @@ Tamper protection is on **whenever any rule exists**. Rules can only be removed 
 ```
 MyMinimalist.slnx
 src/MyMinimalist.Core/       pure C#: Rule, Schedule, Policy (locks, fail-closed clock), Domains, Presets,
-                             YouTubeChannels, HostsFile, BrowserPolicies, RuleJson, JumpDetector. Unit-tested.
+                             YouTube (Shorts, channels), HostsFile, BrowserPolicies, RuleJson, JumpDetector. Unit-tested.
 src/MyMinimalist/            the program (one exe, several roles; see Program.cs)
   Blocking/                  the service: Guard (enforcement loop, pipe requests), RuleStore, HostsWriter,
                              PolicyWriter, ClockMonitor, Sntp, Hardening, AgentLauncher, PipeServer
